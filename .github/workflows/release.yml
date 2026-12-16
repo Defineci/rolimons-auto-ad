@@ -1,0 +1,73 @@
+name: Release
+
+# 1. Generates the binary assets (icons, fonts) if they are missing and commits them.
+# 2. Publishes a GitHub Release with a ready-to-install zip whenever the version
+#    in extension/manifest.json has no release yet.
+# The extension polls the latest release to announce updates to users.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extension/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate icons and fonts if missing
+        run: |
+          if [ -f extension/icons/icon128.png ] && [ -f extension/icons/alert128.png ] \
+             && [ -f extension/fonts/unbounded-latin-wght-normal.woff2 ] \
+             && [ -f extension/fonts/unbounded-latin-ext-wght-normal.woff2 ]; then
+            echo "Binary assets already present."
+            exit 0
+          fi
+          pip install pillow
+          python scripts/make_icons.py
+          mkdir -p extension/fonts
+          tmp="$(mktemp -d)"
+          (cd "$tmp" && npm pack @fontsource-variable/unbounded --silent && tar xzf ./*.tgz)
+          cp "$tmp/package/files/unbounded-latin-wght-normal.woff2" "$tmp/package/files/unbounded-latin-ext-wght-normal.woff2" extension/fonts/
+          cp "$tmp/package/LICENSE" extension/fonts/Unbounded-OFL.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extension/icons extension/fonts
+          git commit -m "chore: generate icons and fonts"
+          git push
+
+      - name: Read version from manifest
+        id: meta
+        run: echo "version=$(jq -r .version extension/manifest.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this release already exists
+        id: exists
+        run: |
+          if gh release view "v${{ steps.meta.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build zip
+        if: steps.exists.outputs.exists == 'false'
+        run: |
+          cd extension
+          zip -r "../rolimons-auto-ad-v${{ steps.meta.outputs.version }}.zip" . -x "*.DS_Store"
+
+      - name: Publish release
+        if: steps.exists.outputs.exists == 'false'
+        run: |
+          V="${{ steps.meta.outputs.version }}"
+          gh release create "v$V" "rolimons-auto-ad-v$V.zip" \
+            --target "$(git rev-parse HEAD)" --title "v$V" --generate-notes
