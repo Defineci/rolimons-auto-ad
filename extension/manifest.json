@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Rolimons Auto Ad",
+  "version": "4.2.0",
+  "description": "Automatically posts your Rolimons trade ad on a schedule, with market announcements.",
+  "homepage_url": "https://github.com/Defineci/rolimons-auto-ad",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage", "alarms", "cookies", "notifications"],
+  "host_permissions": [
+    "https://api.rolimons.com/*",
+    "https://www.rolimons.com/*",
+    "https://users.roblox.com/*",
+    "https://thumbnails.roblox.com/*",
+    "https://www.roblox.com/*",
+    "https://catalog.roblox.com/*",
+    "https://api.github.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Rolimons Auto Ad",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" }
+  }
+}
