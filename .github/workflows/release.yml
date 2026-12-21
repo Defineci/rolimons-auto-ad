@@ -48,7 +48,13 @@ jobs:
 
       - name: Read version from manifest
         id: meta
-        run: echo "version=$(jq -r .version extension/manifest.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          v="$(jq -r '.version // empty' extension/manifest.json)"
+          if [ -z "$v" ]; then
+            echo "No version found in extension/manifest.json"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Check whether this release already exists
         id: exists
