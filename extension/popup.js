@@ -1,7 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const TAGS = ["any", "demand", "rares", "rap", "wishlist", "robux", "upgrade", "downgrade", "adds", "projecteds"];
 const TAG_IMG = (x) => `https://www.rolimons.com/images/tradetag${x}-420.png`;
-const DEF = { enabled: false, interval: 30, playerId: 0, username: "", avatar: "", inv: [], offer: [], request: [], tags: ["any"] };
+const DEF = { enabled: false, interval: 30, playerId: 0, username: "", avatar: "", invAt: 0, inv: [], offer: [], request: [], tags: ["any"] };
 const SET_DEF = {
   accessories: { show: true, notify: true },
   newItems: { show: true, notify: true },
@@ -29,6 +29,8 @@ const price = (id) => {
 const match = (id, q) => !q || nm(id).toLowerCase().includes(q) || (items[id] && items[id][5].toLowerCase().includes(q));
 const mergeSet = (s = {}) => Object.fromEntries(Object.keys(SET_DEF).map((k) => [k, { ...SET_DEF[k], ...(s[k] || {}) }]));
 const reqCount = () => S.request.length + S.tags.length;
+// inventory entry = [itemId, copies, copiesOnHold]; fully held items cannot be offered
+const heldAll = (e) => e[2] > 0 && e[2] >= e[1];
 const ready = () => S.playerId && S.offer.length && reqCount();
 const setMsg = (text) => { $("#status").textContent = text; $("#status").className = "muted"; };
 const save = async () => { await chrome.storage.local.set({ cfg: S }); render(); };
@@ -49,12 +51,13 @@ function applyI18n() {
   $("#ver").textContent = tx("ver", { v: chrome.runtime.getManifest().version });
 }
 
-function card(id, attr, sel, count) {
-  const it = items[id] || [], valued = it[2] > 0;
+function card(id, attr, sel, count, held = 0) {
+  const it = items[id] || [], valued = it[2] > 0, full = held > 0 && held >= count;
+  const holdTip = esc(tx("holdTip"));
   const bd = (it[3] ? '<i class="bd p" title="Projected">P</i>' : "") + (it[4] ? '<i class="bd r" title="Rare">R</i>' : "");
-  return `<div class="card ${sel ? "sel" : ""}" ${attr}>
+  return `<div class="card ${sel ? "sel" : ""} ${full ? "held" : ""}" ${full ? `title="${holdTip}"` : attr}>
     <div class="nm" title="${esc(nm(id))}">${esc(nm(id))}</div>
-    <div class="art">${thumb(id)}${bd ? `<span class="bds">${bd}</span>` : ""}${valued ? '<i class="dia">◆</i>' : ""}${count > 1 ? `<span class="cnt">×${count}</span>` : ""}${sel ? '<span class="tick">✓</span>' : ""}</div>
+    <div class="art">${thumb(id)}${bd ? `<span class="bds">${bd}</span>` : ""}${valued ? '<i class="dia">◆</i>' : ""}${count > 1 ? `<span class="cnt">×${count}</span>` : ""}${sel ? '<span class="tick">✓</span>' : ""}${held ? `<span class="hold" title="${holdTip}">⏳ ${full ? tx("hold") : held}</span>` : ""}</div>
     <div class="vl"><span>RAP</span><b>${it[1] > 0 ? fmt(it[1]) : "-"}</b></div>
     <div class="vl"><span>Value</span><b class="${valued ? "hv" : ""}">${valued ? fmt(it[2]) : "-"}</b></div></div>`;
 }
@@ -62,7 +65,8 @@ function card(id, attr, sel, count) {
 function slots(ids, kind, tags = []) {
   const f = ids.map((id) => `<div class="slot f" data-rm="${kind}" data-id="${id}" title="${esc(tx("tipRemove", { name: nm(id) }))}">${thumb(id)}<span class="pr">${kfmt(price(id).v)}</span></div>`).join("");
   const g = tags.map((x) => `<div class="slot t" data-tagrm="${x}" title="${esc(tx("tipRemove", { name: x }))}"><img src="${TAG_IMG(x)}" alt="${x}"></div>`).join("");
-  return f + g + '<div class="slot e">+</div>'.repeat(Math.max(0, 4 - ids.length - tags.length));
+  const go = kind === "offer" ? "inv" : "find", tip = esc(tx(kind === "offer" ? "tipAddOffer" : "tipAddReq"));
+  return f + g + `<div class="slot e" data-goto="${go}" title="${tip}">+</div>`.repeat(Math.max(0, 4 - ids.length - tags.length));
 }
 
 async function ensureThumbs(ids) {
@@ -126,9 +130,9 @@ function render() {
 
   if (tab === "inv") {
     const q = $("#invq").value.toLowerCase().trim();
-    const inv = S.inv.filter(([id]) => match(id, q)).sort((a, b) => price(b[0]).v - price(a[0]).v).slice(0, 120);
+    const inv = S.inv.filter(([id]) => match(id, q)).sort((a, b) => heldAll(a) - heldAll(b) || price(b[0]).v - price(a[0]).v).slice(0, 120);
     $("#invq").hidden = !S.inv.length;
-    setGrid($("#inv"), inv.map(([id, n]) => card(id, `data-offer="${id}"`, S.offer.includes(id), n)).join(""));
+    setGrid($("#inv"), inv.map(([id, n, h]) => card(id, `data-offer="${id}"`, S.offer.includes(id), n, h || 0)).join(""));
     visible.push(...inv.map(([id]) => id));
   }
   if (tab === "find") {
@@ -225,6 +229,29 @@ async function autoDetect() {
   await loadInventory(u);
 }
 
+// Stores the inventory. "holds" lists copies (or items) that were traded recently and cannot be offered yet.
+function applyInventory(inv) {
+  const assets = inv.playerAssets || {}, hold = new Set((inv.holds || []).map(Number));
+  S.inv = Object.entries(assets).map(([id, list]) => {
+    let h = list.filter((u) => hold.has(Number(u))).length;
+    if (!h && hold.has(Number(id))) h = list.length;
+    return [Number(id), list.length, h];
+  });
+  S.invAt = Date.now();
+  S.offer = S.offer.filter((id) => S.inv.some((e) => e[0] === id && !heldAll(e)));
+}
+
+// Silently refreshes the saved inventory (holds change over time).
+async function refreshInventory() {
+  if (Date.now() - (S.invAt || 0) < 300000) return;
+  try {
+    const inv = await (await fetch(`https://api.rolimons.com/players/v1/playerassets/${S.playerId}`)).json();
+    if (!inv.success || inv.playerPrivacyEnabled || !Object.keys(inv.playerAssets || {}).length) return;
+    applyInventory(inv);
+    await save();
+  } catch (e) { /* keep the saved inventory */ }
+}
+
 async function loadInventory(known) {
   const uname = $("#user").value.trim();
   if (!known && !uname) return setMsg(tx("m.typeName"));
@@ -249,7 +276,7 @@ async function loadInventory(known) {
     S.playerId = u.id;
     S.username = u.name;
     S.avatar = await avatarOf(u.id);
-    S.inv = Object.entries(assets).map(([id, list]) => [Number(id), list.length]);
+    applyInventory(inv);
     await save();
     setMsg(tx("m.loaded", { name: u.name, n: S.inv.length }));
   } catch (e) {
@@ -269,7 +296,7 @@ async function openNews() {
 }
 
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("#bell,#gear,#alert,#clearNews,[data-close],[data-tab],[data-offer],[data-add],[data-tag],[data-rm],[data-tagrm]");
+  const b = e.target.closest("#bell,#gear,#alert,#clearNews,[data-close],[data-tab],[data-goto],[data-offer],[data-add],[data-tag],[data-rm],[data-tagrm]");
   if (!b) return;
   if (b.id === "bell" || b.id === "alert") return openNews();
   if (b.id === "gear") { panel = "set"; renderSettings(); return render(); }
@@ -281,7 +308,7 @@ document.addEventListener("click", async (e) => {
   }
   if (b.dataset.close !== undefined) { panel = ""; return render(); }
   const d = b.dataset;
-  if (d.tab) { tab = d.tab; panel = ""; }
+  if (d.tab || d.goto) { tab = d.tab || d.goto; panel = ""; }
   else if (d.offer) {
     const id = +d.offer, i = S.offer.indexOf(id);
     if (i >= 0) S.offer.splice(i, 1); else if (S.offer.length < 4) S.offer.push(id);
@@ -294,6 +321,7 @@ document.addEventListener("click", async (e) => {
   } else if (d.rm === "offer") S.offer = S.offer.filter((i) => i !== +d.id);
   else if (d.rm === "req") S.request = S.request.filter((i) => i !== +d.id);
   else if (d.tagrm) S.tags = S.tags.filter((x) => x !== d.tagrm);
+  if (d.goto === "inv" && !S.inv.length) autoDetect();
   await save();
 });
 
@@ -319,7 +347,7 @@ $("#setList").onchange = async (e) => {
 
 document.addEventListener("pointermove", (e) => {
   const c = e.target.closest(".card");
-  if (!c) return;
+  if (!c || c.classList.contains("held")) return;
   const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
   c.style.setProperty("--mx", x * 100 + "%");
   c.style.setProperty("--my", y * 100 + "%");
@@ -380,5 +408,5 @@ chrome.storage.onChanged.addListener((c) => {
   render();
   showStatus(d.status);
   if (!Object.keys(items).length) { await loadItems(false); render(); }
-  if (!S.playerId) autoDetect();
+  if (!S.playerId) autoDetect(); else refreshInventory();
 })();

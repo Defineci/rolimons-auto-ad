@@ -9,6 +9,7 @@ A Chrome extension that **automatically posts your [Rolimons](https://www.rolimo
 - **Automatic trade ads.** Posts the ad you configure every N minutes (default 30, minimum 15) while Chrome is running.
 - **Visual picker modelled on Rolimons.** Item cards with thumbnails, RAP, Value and Projected/Rare badges. Two tabs, just like the site: *Add to offer* and *Add to request*, including Rolimons' own tag images (Any, Demand, Rares, RAP, Wishlist, Robux, Upgrade, Downgrade, Adds, Projecteds).
 - **Account auto-detection.** Finds the Roblox account you are logged into and loads your limited inventory with one click (or type a username manually).
+- **Hold-aware inventory.** Items you traded recently (on hold) are shown as such and cannot be added to an offer; the inventory refreshes itself when you open the popup.
 - **Ad preview ticket.** Shows both sides of your ad with totals and a live countdown to the next post.
 - **Announcements.** A bell with an unread counter, an attention-grabbing banner, a toolbar icon that changes when something new arrives, and optional desktop notifications. Every type can be switched on or off separately (see [Announcements](#announcements-and-notifications)).
 - **Update detection.** The extension checks this repository's latest release and announces new versions.
@@ -46,7 +47,7 @@ Then follow steps 3 to 6 above, but select the **`extension`** folder inside the
 
 1. Make sure you are logged in to Rolimons and Roblox in this browser.
 2. Click the extension icon. On first launch it detects your Roblox account and loads your limiteds. If detection fails, type your username and press **Load**, or press **My account** to try again.
-3. **Add to offer** tab: click up to **4** items from your inventory.
+3. **Add to offer** tab: click up to **4** items from your inventory (the empty **+** slots on the left jump to the right tab for you).
 4. **Add to request** tab: pick up to **4** items from the catalog and/or tags. Items and tags share the same four slots, as on Rolimons.
 5. Choose the interval (minutes between ads, minimum 15).
 6. Press **Start**. The first ad is posted immediately and then on schedule. **Send now** posts once, which is handy for testing.
@@ -110,6 +111,7 @@ Everything runs locally in your browser. There is no server, analytics or tracki
 | Account not detected | Log in at roblox.com, then press **My account**, or type your username and press **Load**. |
 | Inventory is private | Make your inventory public in Roblox privacy settings. |
 | No limiteds found | Rolimons may not have scanned your profile yet. Visit your Rolimons profile once and retry. |
+| An item shows "On hold" | It was traded recently and Rolimons reports it as on hold. It becomes available again by itself; reopen the popup to refresh. |
 | Images are blank | They load from Roblox and appear a moment after the list. Retry if you were offline. |
 | No desktop notifications | Check that notifications are allowed for Chrome in your operating system (for example Windows Focus Assist). |
 | No update announcements | The repository must be public and have at least one release. |
