@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rolimons Auto Ad",
-  "version": "4.4.0",
+  "version": "4.4.1",
   "description": "Automatically posts your Rolimons trade ad on a schedule, with market announcements.",
   "homepage_url": "https://github.com/Defineci/rolimons-auto-ad",
   "icons": {
