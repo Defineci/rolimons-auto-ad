@@ -1,4 +1,4 @@
-importScripts("config.js", "i18n.js");
+importScripts("config.js", "i18n.js", "updater.js");
 
 const AD_URL = "https://api.rolimons.com/tradeads/v1/createad";
 const DEAL_URL = "https://api.rolimons.com/market/v1/dealactivity";
@@ -14,7 +14,7 @@ const SET_DEF = {
   newItems: { show: true, notify: true },
   deals: { show: true, notify: true, pct: 10, minRap: 100 },
   adIssue: { show: true, notify: true },
-  update: { show: true, notify: true },
+  update: { show: true, notify: true, auto: false },
 };
 const get = (k) => chrome.storage.local.get(k);
 const set = (o) => chrome.storage.local.set(o);
@@ -171,11 +171,18 @@ async function checkUpdate() {
     const j = await r.json();
     const latest = String(j.tag_name || "").replace(/^v/i, "");
     const cur = chrome.runtime.getManifest().version;
-    if (!latest || !newer(latest, cur)) return { k: "u.ok", p: { v: cur } };
+    if (!latest || !newer(latest, cur)) {
+      await chrome.storage.local.remove("updAvail");
+      return { k: "u.ok", p: { v: cur } };
+    }
+    await set({ updAvail: { v: latest, tag: j.tag_name } });
     const { updSeen } = await get("updSeen");
     if (updSeen !== latest) {
       await set({ updSeen: latest });
-      await announce("update", { tk: "a.upd.t", tp: { v: latest }, xk: "a.upd.x", xp: { cur }, url: j.html_url, glyph: "↑" });
+      await announce("update", { tk: "a.upd.t", tp: { v: latest }, xk: "a.upd.x", xp: { cur }, url: chrome.runtime.getURL("update.html?tag=" + encodeURIComponent(j.tag_name)), glyph: "↑" });
+    }
+    if ((await getSettings()).update.auto) {
+      try { await installUpdate(j.tag_name, false); } catch (e) { /* needs a click: the announcement opens the update page */ }
     }
     return { k: "u.new", p: { v: latest } };
   } catch (e) { return { k: "u.fail" }; }
@@ -233,7 +240,14 @@ async function ensureWatchers() {
   refreshIcon();
 }
 
-chrome.runtime.onInstalled.addListener(() => { applyAlarm(); ensureWatchers(); });
+chrome.runtime.onInstalled.addListener(async () => {
+  // after an update the old "update available" announcements are obsolete
+  const { news = [] } = await get("news");
+  await set({ news: news.filter((n) => n.type !== "update") });
+  await chrome.storage.local.remove(["updAvail", "updSeen"]);
+  applyAlarm();
+  ensureWatchers();
+});
 chrome.runtime.onStartup.addListener(() => { applyAlarm(); ensureWatchers(); });
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === ALARM) postAd();

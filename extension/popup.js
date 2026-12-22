@@ -7,7 +7,7 @@ const SET_DEF = {
   newItems: { show: true, notify: true },
   deals: { show: true, notify: true, pct: 10, minRap: 100 },
   adIssue: { show: true, notify: true },
-  update: { show: true, notify: true },
+  update: { show: true, notify: true, auto: false },
 };
 const ROWS = [["accessories", "r.acc"], ["newItems", "r.new"], ["deals", "r.deal"], ["adIssue", "r.ad"], ["update", "r.upd"]];
 const ITEM_URLS = [
@@ -386,6 +386,7 @@ $("#now").onclick = () => {
   setMsg(tx("m.sending"));
   chrome.runtime.sendMessage({ type: "now" });
 };
+$("#updPage").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
 $("#chk").onclick = () => {
   $("#chkMsg").textContent = tx("checking");
   chrome.runtime.sendMessage({ type: "checkUpdate" }, (r) => ($("#chkMsg").textContent = r ? tx(r.k, r.p) : tx("u.fail")));
