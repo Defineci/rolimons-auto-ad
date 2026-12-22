@@ -1,0 +1,39 @@
+name: Apply patches
+
+# Runs patches/*.py (in name order) from the repo root, removes them, commits the
+# result to main and triggers the Release workflow (pushes made with GITHUB_TOKEN
+# do not start other workflows on their own).
+
+on:
+  push:
+    branches: [main]
+    paths: ["patches/*.py"]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run patch scripts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for p in patches/*.py; do
+            echo "Applying $p"
+            python3 "$p"
+            git rm -q -f "$p"
+          done
+          git add -A
+          git commit -m "Apply patch scripts"
+          git push origin main
+
+      - name: Trigger the Release workflow
+        run: gh workflow run release.yml --ref main
