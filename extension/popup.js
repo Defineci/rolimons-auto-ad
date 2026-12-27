@@ -51,19 +51,22 @@ function applyI18n() {
   $("#ver").textContent = tx("ver", { v: chrome.runtime.getManifest().version });
 }
 
+// "open on Rolimons / Roblox" links shown when hovering an item card
+const links = (id) => `<span class="lk"><a href="https://www.rolimons.com/item/${id}" target="_blank" rel="noreferrer">Rolimons</a><a href="https://www.roblox.com/catalog/${id}" target="_blank" rel="noreferrer">Roblox</a></span>`;
+
 function card(id, attr, sel, count, held = 0) {
   const it = items[id] || [], valued = it[2] > 0, full = held > 0 && held >= count;
   const holdTip = esc(tx("holdTip"));
   const bd = (it[3] ? '<i class="bd p" title="Projected">P</i>' : "") + (it[4] ? '<i class="bd r" title="Rare">R</i>' : "");
   return `<div class="card ${sel ? "sel" : ""} ${full ? "held" : ""}" ${full ? `title="${holdTip}"` : attr}>
     <div class="nm" title="${esc(nm(id))}">${esc(nm(id))}</div>
-    <div class="art">${thumb(id)}${bd ? `<span class="bds">${bd}</span>` : ""}${valued ? '<i class="dia">◆</i>' : ""}${count > 1 ? `<span class="cnt">×${count}</span>` : ""}${sel ? '<span class="tick">✓</span>' : ""}${held ? `<span class="hold" title="${holdTip}">⏳ ${full ? tx("hold") : held}</span>` : ""}</div>
+    <div class="art">${links(id)}${thumb(id)}${bd ? `<span class="bds">${bd}</span>` : ""}${valued ? '<i class="dia">◆</i>' : ""}${count > 1 ? `<span class="cnt">×${count}</span>` : ""}${sel ? '<span class="tick">✓</span>' : ""}${held ? `<span class="hold" title="${holdTip}">⏳ ${full ? tx("hold") : held}</span>` : ""}</div>
     <div class="vl"><span>RAP</span><b>${it[1] > 0 ? fmt(it[1]) : "-"}</b></div>
     <div class="vl"><span>Value</span><b class="${valued ? "hv" : ""}">${valued ? fmt(it[2]) : "-"}</b></div></div>`;
 }
 
 function slots(ids, kind, tags = []) {
-  const f = ids.map((id) => `<div class="slot f" data-rm="${kind}" data-id="${id}" title="${esc(tx("tipRemove", { name: nm(id) }))}">${thumb(id)}<span class="pr">${kfmt(price(id).v)}</span></div>`).join("");
+  const f = ids.map((id) => `<div class="slot f" data-rm="${kind}" data-id="${id}" title="${esc(tx("tipRemove", { name: nm(id) }))}">${thumb(id)}<a class="ext" href="https://www.rolimons.com/item/${id}" target="_blank" rel="noreferrer" title="Rolimons">↗</a><span class="pr">${kfmt(price(id).v)}</span></div>`).join("");
   const g = tags.map((x) => `<div class="slot t" data-tagrm="${x}" title="${esc(tx("tipRemove", { name: x }))}"><img src="${TAG_IMG(x)}" alt="${x}"></div>`).join("");
   const go = kind === "offer" ? "inv" : "find", tip = esc(tx(kind === "offer" ? "tipAddOffer" : "tipAddReq"));
   return f + g + `<div class="slot e" data-goto="${go}" title="${tip}">+</div>`.repeat(Math.max(0, 4 - ids.length - tags.length));
@@ -296,6 +299,7 @@ async function openNews() {
 }
 
 document.addEventListener("click", async (e) => {
+  if (e.target.closest("a")) return; // links open a new tab and must not change the selection
   const b = e.target.closest("#bell,#gear,#alert,#clearNews,[data-close],[data-tab],[data-goto],[data-offer],[data-add],[data-tag],[data-rm],[data-tagrm]");
   if (!b) return;
   if (b.id === "bell" || b.id === "alert") return openNews();

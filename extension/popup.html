@@ -144,6 +144,12 @@ h1{margin:0;font:800 17px/1.05 var(--disp);letter-spacing:-.02em}
 #avatar{flex:none;width:36px;height:36px;border-radius:50%;background:var(--tint)}
 .btn.alt{background:var(--tint);color:var(--ink)}
 .ver{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px}
+.lk{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:center;gap:4px;padding:5px 2px;opacity:0;transition:opacity .15s}
+.card:hover .lk,.lk:focus-within{opacity:1}
+.lk a{padding:2px 6px;border-radius:99px;background:var(--ink);color:var(--sun);font:700 8.5px var(--disp);text-decoration:none;cursor:pointer}
+.lk a:hover,.slot .ext:hover{background:var(--blue);color:#fff}
+.slot .ext{position:absolute;top:-5px;right:-5px;z-index:3;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--sun);font:700 11px system-ui;text-decoration:none;opacity:0}
+.slot:hover .ext,.slot .ext:focus{opacity:1}
 @media (prefers-reduced-motion:reduce){.alert,.ico.hot svg{animation:none}.card{transition:none;transform:none!important}.card:after{display:none}}
 </style>
 <body>
