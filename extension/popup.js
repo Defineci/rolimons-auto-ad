@@ -390,7 +390,6 @@ $("#now").onclick = () => {
   setMsg(tx("m.sending"));
   chrome.runtime.sendMessage({ type: "now" });
 };
-$("#updPage").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("update.html") });
 $("#chk").onclick = () => {
   $("#chkMsg").textContent = tx("checking");
   chrome.runtime.sendMessage({ type: "checkUpdate" }, (r) => ($("#chkMsg").textContent = r ? tx(r.k, r.p) : tx("u.fail")));

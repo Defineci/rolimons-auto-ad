@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rolimons Auto Ad",
-  "version": "4.5.0",
+  "version": "5.0.0",
   "description": "Automatically posts your Rolimons trade ad on a schedule, with market announcements.",
   "homepage_url": "https://github.com/Defineci/rolimons-auto-ad",
   "icons": {
@@ -22,8 +22,7 @@
     "https://thumbnails.roblox.com/*",
     "https://www.roblox.com/*",
     "https://catalog.roblox.com/*",
-    "https://api.github.com/*",
-    "https://raw.githubusercontent.com/*"
+    "https://api.github.com/*"
   ],
   "background": {
     "service_worker": "background.js"

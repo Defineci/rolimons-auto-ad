@@ -1,4 +1,4 @@
-importScripts("config.js", "i18n.js", "updater.js");
+importScripts("config.js", "i18n.js");
 
 const AD_URL = "https://api.rolimons.com/tradeads/v1/createad";
 const DEAL_URL = "https://api.rolimons.com/market/v1/dealactivity";
@@ -179,10 +179,7 @@ async function checkUpdate() {
     const { updSeen } = await get("updSeen");
     if (updSeen !== latest) {
       await set({ updSeen: latest });
-      await announce("update", { tk: "a.upd.t", tp: { v: latest }, xk: "a.upd.x", xp: { cur }, url: chrome.runtime.getURL("update.html?tag=" + encodeURIComponent(j.tag_name)), glyph: "↑" });
-    }
-    if ((await getSettings()).update.auto) {
-      try { await installUpdate(j.tag_name, false); } catch (e) { /* needs a click: the announcement opens the update page */ }
+      await announce("update", { tk: "a.upd.t", tp: { v: latest }, xk: "a.upd.x", xp: { cur }, url: j.html_url, glyph: "↑" });
     }
     return { k: "u.new", p: { v: latest } };
   } catch (e) { return { k: "u.fail" }; }
@@ -233,8 +230,20 @@ async function applyAlarm() {
   if (cfg && cfg.enabled) chrome.alarms.create(ALARM, { periodInMinutes: Math.max(15, cfg.interval || 30) });
 }
 
+// The computer-side updater (git pull) replaces the files on disk. Reload once the new version has
+// been there for two checks in a row, so a half-written update is never loaded.
+async function checkDisk() {
+  try {
+    const m = await (await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" })).json();
+    if (m.version === chrome.runtime.getManifest().version) return set({ diskVer: "" });
+    const { diskVer } = await get("diskVer");
+    if (diskVer === m.version) return chrome.runtime.reload();
+    await set({ diskVer: m.version });
+  } catch (e) { /* the file is being written; try again next minute */ }
+}
+
 async function ensureWatchers() {
-  for (const [name, period] of [["deals", 1], ["newitems", 10], ["accessories", 10], ["update", 360]]) {
+  for (const [name, period] of [["deals", 1], ["newitems", 10], ["accessories", 10], ["update", 360], ["disk", 1]]) {
     if (!(await chrome.alarms.get(name))) chrome.alarms.create(name, { delayInMinutes: 0.2, periodInMinutes: period });
   }
   refreshIcon();
@@ -255,6 +264,7 @@ chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === "newitems") checkNewItems();
   if (a.name === "accessories") checkAccessories();
   if (a.name === "update") checkUpdate();
+  if (a.name === "disk") checkDisk();
 });
 chrome.runtime.onMessage.addListener((m, _sender, send) => {
   if (m.type === "apply") applyAlarm();
