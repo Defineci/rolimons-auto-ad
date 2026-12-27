@@ -1,9 +1,8 @@
 name: Release
 
 # 1. Generates the binary assets (icons, fonts) if they are missing and commits them.
-# 2. Publishes a GitHub Release with a ready-to-install zip whenever the version
-#    in extension/manifest.json has no release yet.
-# The extension polls the latest release to announce updates to users.
+# 2. Publishes a GitHub Release whenever the version in extension/manifest.json has no
+#    release yet: the extension zip plus the files the Windows installer and updater use.
 
 on:
   push:
@@ -65,15 +64,18 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build zip
+      - name: Build release files
         if: steps.exists.outputs.exists == 'false'
         run: |
-          cd extension
-          zip -r "../rolimons-auto-ad-v${{ steps.meta.outputs.version }}.zip" . -x "*.DS_Store"
+          V="${{ steps.meta.outputs.version }}"
+          (cd extension && zip -r "../rolimons-auto-ad-v$V.zip" . -x "*.DS_Store")
+          cp "rolimons-auto-ad-v$V.zip" rolimons-auto-ad.zip
+          echo "$V" > version.txt
 
       - name: Publish release
         if: steps.exists.outputs.exists == 'false'
         run: |
           V="${{ steps.meta.outputs.version }}"
-          gh release create "v$V" "rolimons-auto-ad-v$V.zip" \
+          gh release create "v$V" "rolimons-auto-ad-v$V.zip" rolimons-auto-ad.zip version.txt \
+            windows/update.cmd windows/RolimonsAutoAd-Setup.cmd \
             --target "$(git rev-parse HEAD)" --title "v$V" --generate-notes
