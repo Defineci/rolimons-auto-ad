@@ -23,26 +23,16 @@ A Chrome extension that **automatically posts your [Rolimons](https://www.rolimo
 
 ## Installation
 
-The extension is not on the Chrome Web Store, so you install it in developer mode. Pick **one** of the two options.
+### Windows (recommended, updates itself)
 
-> **Which folder do I select?** Always select the folder that **directly contains `manifest.json`**. Chrome shows an error if you pick a folder that only contains other folders.
+1. Download [**RolimonsAutoAd-Setup.cmd**](https://github.com/Defineci/rolimons-auto-ad/releases/latest/download/RolimonsAutoAd-Setup.cmd) and double-click it. Windows may warn that the publisher is unknown: choose **More info > Run anyway** (or **Run**). No admin rights are needed.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and paste the folder path the installer copied to your clipboard (`%USERPROFILE%\RolimonsAutoAd\extension`).
 
-### Option A: download the release (recommended)
+That's all. New versions are downloaded by a scheduled task and the extension reloads itself.
 
-1. Open the [**Releases** page](../../releases/latest) and download `rolimons-auto-ad-vX.Y.Z.zip`.
-2. Extract the zip into a folder you will keep, for example `C:\Tools\rolimons-auto-ad`. Chrome reads the extension from this folder, so do not delete or move it afterwards. After extracting, `manifest.json` should be visible directly inside that folder.
-3. In Chrome open `chrome://extensions`.
-4. Turn on **Developer mode** (top right).
-5. Click **Load unpacked** and select the extracted folder (the one that contains `manifest.json`).
-6. Click the puzzle-piece icon in the toolbar and **pin** the extension.
+### Other systems (manual)
 
-### Option B: clone with git
-
-```bash
-git clone https://github.com/Defineci/rolimons-auto-ad.git
-```
-
-Then follow steps 3 to 6 above, but select the **`extension`** folder inside the clone (it is the one that contains `manifest.json`; the top-level folder does not). For automatic updates see [Updating](#updating).
+Download the [latest release zip](../../releases/latest), extract it and load that folder with **Load unpacked**. To update, extract the new zip over it and press reload.
 
 ## Getting started
 
@@ -77,22 +67,9 @@ The interface language is detected from your browser's language. If it is not on
 
 ## Updating
 
-The extension checks the [latest release](../../releases/latest) every few hours and announces new versions.
+With the Windows installer there is nothing to do: the scheduled task **RolimonsAutoAdUpdate** checks the latest release every 10 minutes using the `curl` and `tar` tools built into Windows, replaces the files without showing a window, and the extension reloads itself and announces the new version. The task starts the updater through Windows Script Host (VBScript), which Microsoft plans to turn off by default in Windows releases from 2027.
 
-### Automatic updates on Windows (recommended)
-
-A Windows scheduled task keeps the files on your computer up to date with `git pull`. The extension notices the new files and reloads itself. The extension itself downloads no code.
-
-1. Install [Git for Windows](https://git-scm.com/download/win).
-2. Open Command Prompt and run: `git clone https://github.com/Defineci/rolimons-auto-ad.git "%USERPROFILE%\rolimons-auto-ad"`
-3. In `chrome://extensions` load the `extension` folder inside it. If you installed the extension from a zip before, remove that copy, otherwise both post ads.
-4. Double-click `windows\install-updater.cmd` once.
-
-From then on new versions install by themselves (checked every 3 hours; a console window may flash briefly). To turn this off, run `schtasks /delete /tn RolimonsAutoAdUpdate /f`.
-
-### Manual update
-
-Download the new release zip, extract it over your folder and press the reload button on the extension's card. Settings are kept.
+To uninstall, remove the extension in `chrome://extensions`, run `schtasks /delete /tn RolimonsAutoAdUpdate /f` and delete the `%USERPROFILE%\RolimonsAutoAd` folder.
 
 ## Permissions and privacy
 

@@ -249,13 +249,17 @@ async function ensureWatchers() {
   refreshIcon();
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
   // after an update the old "update available" announcements are obsolete
   const { news = [] } = await get("news");
   await set({ news: news.filter((n) => n.type !== "update") });
   await chrome.storage.local.remove(["updAvail", "updSeen"]);
   applyAlarm();
   ensureWatchers();
+  const v = chrome.runtime.getManifest().version;
+  if (details.reason === "update" && details.previousVersion !== v) {
+    await announce("update", { tk: "a.done.t", tp: { v }, xk: "a.done.x", url: `https://github.com/${GITHUB_REPO}/releases/tag/v${v}`, glyph: "✓" });
+  }
 });
 chrome.runtime.onStartup.addListener(() => { applyAlarm(); ensureWatchers(); });
 chrome.alarms.onAlarm.addListener((a) => {
