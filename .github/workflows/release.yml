@@ -3,6 +3,7 @@ name: Release
 # 1. Generates the binary assets (icons, fonts) if they are missing and commits them.
 # 2. Publishes a GitHub Release whenever the version in extension/manifest.json has no
 #    release yet: the extension zip plus the files the Windows installer and updater use.
+# 3. Tests the published installer and updater on a real Windows runner.
 
 on:
   push:
@@ -77,5 +78,56 @@ jobs:
         run: |
           V="${{ steps.meta.outputs.version }}"
           gh release create "v$V" "rolimons-auto-ad-v$V.zip" rolimons-auto-ad.zip version.txt \
-            windows/update.cmd windows/RolimonsAutoAd-Setup.cmd \
+            windows/update.cmd windows/update.vbs windows/RolimonsAutoAd-Setup.cmd \
             --target "$(git rev-parse HEAD)" --title "v$V" --generate-notes
+
+  test-installer:
+    needs: release
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Install and update on a clean Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $log = "$env:RUNNER_TEMP\installer-test.txt"
+          function Check($name, $ok) { "$(if ($ok) { 'PASS' } else { 'FAIL' }) $name" | Tee-Object -FilePath $log -Append }
+          $base = "https://github.com/$env:GH_REPO/releases/latest/download"
+          Start-Sleep -Seconds 20
+
+          foreach ($f in "version.txt", "rolimons-auto-ad.zip", "update.cmd", "update.vbs", "RolimonsAutoAd-Setup.cmd") {
+            curl.exe -fsSL -o $f "$base/$f"
+            Check "download $f" ($LASTEXITCODE -eq 0)
+          }
+          $want = (Get-Content version.txt -Raw).Trim()
+
+          cmd /c "RolimonsAutoAd-Setup.cmd < nul" 2>&1 | Tee-Object -FilePath $log -Append
+          $dir = "$env:USERPROFILE\RolimonsAutoAd"
+          $got = (Get-Content "$dir\extension\manifest.json" -Raw | ConvertFrom-Json).version
+          Check "extension installed (version $got, expected $want)" ($got -eq $want)
+          Check "font and icon files present" ((Test-Path "$dir\extension\icons\icon128.png") -and (Test-Path "$dir\extension\fonts\unbounded-latin-wght-normal.woff2"))
+
+          $task = schtasks /query /tn RolimonsAutoAdUpdate /v /fo list
+          $task | Out-File -FilePath $log -Append
+          Check "task starts wscript with update.vbs" (($task -join "`n") -match 'wscript\.exe //B .*update\.vbs')
+          Check "task repeats every 10 minutes" (($task -join "`n") -match '10 Minute')
+
+          # pretend an older version is installed, then run exactly what the task runs
+          Set-Content "$dir\version.txt" "0.0.0"
+          Set-Content "$dir\extension\manifest.json" "{}"
+          $p = Start-Process wscript.exe -ArgumentList "//B", "`"$dir\update.vbs`"" -Wait -PassThru
+          Check "hidden updater exit code $($p.ExitCode)" ($p.ExitCode -eq 0)
+          $got = (Get-Content "$dir\extension\manifest.json" -Raw | ConvertFrom-Json).version
+          Check "hidden updater restored version $want (found $got)" ($got -eq $want)
+
+          # informational: let the Task Scheduler itself start it
+          Set-Content "$dir\version.txt" "0.0.0"
+          schtasks /run /tn RolimonsAutoAdUpdate | Out-File -FilePath $log -Append
+          Start-Sleep -Seconds 40
+          "INFO version.txt after schtasks /run: $((Get-Content "$dir\version.txt" -Raw).Trim())" | Tee-Object -FilePath $log -Append
+
+          gh release upload "v$want" $log --clobber
+          if (Select-String -Path $log -Pattern '^FAIL') { exit 1 }
+          exit 0
