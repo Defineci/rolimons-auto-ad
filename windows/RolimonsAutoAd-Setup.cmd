@@ -9,10 +9,11 @@ echo Installing Rolimons Auto Ad ...
 if not exist "%HOME_DIR%" mkdir "%HOME_DIR%"
 
 curl.exe -fsSL -o "%HOME_DIR%\update.cmd" "%BASE%/update.cmd" || goto :fail
+curl.exe -fsSL -o "%HOME_DIR%\update.vbs" "%BASE%/update.vbs" || goto :fail
 if exist "%HOME_DIR%\version.txt" del "%HOME_DIR%\version.txt"
 call "%HOME_DIR%\update.cmd" || goto :fail
 
-schtasks /create /f /sc hourly /mo 3 /tn "RolimonsAutoAdUpdate" /tr "\"%HOME_DIR%\update.cmd\"" >nul || echo Could not set up automatic updates.
+schtasks /create /f /sc minute /mo 10 /tn "RolimonsAutoAdUpdate" /tr "wscript.exe //B \"%HOME_DIR%\update.vbs\"" >nul || echo Could not set up automatic updates.
 
 <nul set /p "=%HOME_DIR%\extension" | clip
 echo.
