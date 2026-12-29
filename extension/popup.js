@@ -49,6 +49,7 @@ function applyI18n() {
   document.querySelectorAll("[data-tip]").forEach((e) => (e.title = tx(e.dataset.tip)));
   document.querySelectorAll("[data-empty-k]").forEach((e) => e.setAttribute("data-empty", tx(e.dataset.emptyK)));
   $("#ver").textContent = tx("ver", { v: chrome.runtime.getManifest().version });
+  $("#hv").textContent = "v" + chrome.runtime.getManifest().version;
 }
 
 // "open on Rolimons / Roblox" links shown when hovering an item card
