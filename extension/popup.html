@@ -143,6 +143,11 @@ h1 small{margin-left:6px;font:600 10px system-ui;letter-spacing:0;opacity:.75}
 .num span{font-size:12px;opacity:1}
 .num input{width:66px;padding:5px 6px;text-align:center;background:var(--paper)}
 #avatar{flex:none;width:36px;height:36px;border-radius:50%;background:var(--tint)}
+.worth{display:flex;gap:6px;margin-bottom:8px}
+.worth span{flex:1;padding:6px 10px;border-radius:10px;background:var(--ink);color:#fff}
+.worth span:last-child{flex:0 0 auto}
+.worth small{display:block;font-size:10px;opacity:.7}
+.worth b{color:var(--sun);font:800 13px var(--disp);font-variant-numeric:tabular-nums}
 .btn.alt{background:var(--tint);color:var(--ink)}
 .ver{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px}
 .lk{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:center;gap:4px;padding:5px 2px;opacity:0;transition:opacity .15s}
@@ -195,6 +200,7 @@ h1 small{margin-left:6px;font:600 10px system-ui;letter-spacing:0;opacity:.75}
 
   <div id="pane-inv" class="pane">
     <div class="row"><img id="avatar" alt="" hidden><input id="user" data-ph="userPh"><button id="detect" class="btn alt" data-i18n="detect" data-tip="detectTip"></button><button id="load" class="btn" data-i18n="load"></button></div>
+    <div id="worth" class="worth" hidden><span><small data-i18n="worthValue"></small><b id="wv"></b></span><span><small data-i18n="worthRap"></small><b id="wr"></b></span><span><small data-i18n="worthCount"></small><b id="wc"></b></span></div>
     <input id="invq" data-ph="invPh" hidden>
     <div id="inv" class="grid" data-empty-k="invEmpty"></div>
   </div>

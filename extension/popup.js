@@ -125,6 +125,11 @@ function render() {
   $("#req").innerHTML = slots(S.request, "req", S.tags);
   $("#offerTotal").textContent = fmt(sum(S.offer));
   $("#reqTotal").textContent = fmt(sum(S.request));
+  // whole inventory, every copy counted; items without a Value count with their RAP
+  $("#worth").hidden = !S.inv.length;
+  $("#wv").textContent = fmt(S.inv.reduce((a, [id, n]) => a + price(id).v * n, 0));
+  $("#wr").textContent = fmt(S.inv.reduce((a, [id, n]) => a + Math.max(items[id] ? items[id][1] : 0, 0) * n, 0));
+  $("#wc").textContent = fmt(S.inv.reduce((a, [, n]) => a + n, 0));
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   $("#pane-inv").hidden = tab !== "inv";
   $("#pane-find").hidden = tab !== "find";

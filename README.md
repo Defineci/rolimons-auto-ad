@@ -11,6 +11,7 @@ A Chrome extension that **automatically posts your [Rolimons](https://www.rolimo
 - **Account auto-detection.** Finds the Roblox account you are logged into and loads your limited inventory with one click (or type a username manually).
 - **Hold-aware inventory.** Items you traded recently (on hold) are shown as such and cannot be added to an offer; the inventory refreshes itself when you open the popup.
 - **Open items on the web.** Hover an item card to open it on Rolimons or Roblox; hover a slot in your ad and click the arrow.
+- **Inventory worth.** Total Value (RAP for items without a Value), total RAP and number of limiteds.
 - **Ad preview ticket.** Shows both sides of your ad with totals and a live countdown to the next post.
 - **Announcements.** A bell with an unread counter, an attention-grabbing banner, a toolbar icon that changes when something new arrives, and optional desktop notifications. Every type can be switched on or off separately (see [Announcements](#announcements-and-notifications)).
 - **Update detection.** The extension checks this repository's latest release and announces new versions.
