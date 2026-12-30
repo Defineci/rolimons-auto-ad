@@ -53,7 +53,9 @@ function applyI18n() {
 }
 
 // "open on Rolimons / Roblox" links shown when hovering an item card
-const links = (id) => `<span class="lk"><a href="https://www.rolimons.com/item/${id}" target="_blank" rel="noreferrer">Rolimons</a><a href="https://www.roblox.com/catalog/${id}" target="_blank" rel="noreferrer">Roblox</a></span>`;
+// site logos come from the browser's own favicon cache (MV3 "favicon" permission)
+const logo = (page) => chrome.runtime.getURL("/_favicon/?pageUrl=" + encodeURIComponent(page) + "&size=32");
+const links = (id) => `<span class="lk"><a href="https://www.rolimons.com/item/${id}" target="_blank" rel="noreferrer" title="Rolimons"><img src="${logo("https://www.rolimons.com/")}" alt="Rolimons"></a><a href="https://www.roblox.com/catalog/${id}" target="_blank" rel="noreferrer" title="Roblox"><img src="${logo("https://www.roblox.com/home")}" alt="Roblox"></a></span>`;
 
 function card(id, attr, sel, count, held = 0) {
   const it = items[id] || [], valued = it[2] > 0, full = held > 0 && held >= count;

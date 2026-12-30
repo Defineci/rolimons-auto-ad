@@ -80,6 +80,7 @@ To uninstall, remove the extension in `chrome://extensions`, run `schtasks /dele
 | `alarms` | Schedules ad posting and the background checks. |
 | `cookies` | Only to check that the `_RoliVerification` cookie exists (i.e. that you are logged in to Rolimons). Its value is never read or stored. |
 | `notifications` | Optional desktop notifications. |
+| `favicon` | Showing the Rolimons and Roblox logos on the item card links. |
 | `api.rolimons.com`, `www.rolimons.com` | Posting ads, item data, deals feed, inventory data, tag images. |
 | `users.roblox.com`, `www.roblox.com` | Detecting which Roblox account is logged in. |
 | `thumbnails.roblox.com` | Item and avatar images. |
