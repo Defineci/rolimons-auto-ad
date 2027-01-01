@@ -4,6 +4,16 @@ A Chrome extension that **automatically posts your [Rolimons](https://www.rolimo
 
 > **Unofficial project.** Not affiliated with, endorsed by, or sponsored by Roblox Corporation or Rolimons. See the [disclaimer](#disclaimer).
 
+## Screenshots
+
+| Your offer | Your request |
+|---|---|
+| ![Add to offer tab](docs/offer.png) | ![Add to request tab](docs/request.png) |
+| **Settings** | **Announcements** |
+| ![Settings panel](docs/settings.png) | ![Announcements panel](docs/announcements.png) |
+
+<sub>Screenshots show sample data with placeholder pictures.</sub>
+
 ## Features
 
 - **Automatic trade ads.** Posts the ad you configure every N minutes (default 30, minimum 15) while Chrome is running.
